@@ -56,7 +56,7 @@ export default function Hearth({ onNavigate }) {
     const params = new URLSearchParams((n.url || '').split('?')[1] || '');
     const tab = params.get('tab');
     // ids come back as strings from the URL; Dexie ids are numbers.
-    if (tab === 'tasks') onNavigate('tend', 'tasks', { task: Number(params.get('task')) || undefined });
+    if (tab === 'tasks') onNavigate('tend', 'habits');
     else if (tab === 'habits') onNavigate('tend', 'habits', { habit: Number(params.get('habit')) || undefined });
     else if (tab) onNavigate(tab);
   }
@@ -78,7 +78,6 @@ export default function Hearth({ onNavigate }) {
   const dailyHabits = habits.filter(h => h.type !== 'repeatable' && h.active !== false);
   const completedIds = new Set(getTodayCompletedHabits());
   const habitsKept = dailyHabits.filter(h => completedIds.has(h.id)).length;
-  const tasksDone = tasks.filter(t => t.completed).length;
   const spentToday = expenses
     .filter(e => e.date === today)
     .reduce((s, e) => s + (e.amount || 0), 0);
@@ -93,7 +92,6 @@ export default function Hearth({ onNavigate }) {
     const h = habits.find(x => x.id === l.habitId);
     return s + stardustForDifficulty(h?.difficulty);
   }, 0);
-  earnedToday += tasks.filter(t => t.completed).reduce((s, t) => s + stardustForDifficulty(t.difficulty), 0);
 
   // ── The letter that's waiting — the most recently unlocked heart event ──
   const latestLetter = heartEvents[0] || null;
@@ -161,11 +159,6 @@ export default function Hearth({ onNavigate }) {
           <span className="tally-icon">{'✓'}</span>
           <span className="tally-name">Habits kept</span>
           <span className="tally-count">{habitsKept} / {dailyHabits.length}</span>
-        </div>
-        <div className="tally-row">
-          <span className="tally-icon">{'◇'}</span>
-          <span className="tally-name">Tasks done</span>
-          <span className="tally-count">{tasksDone}</span>
         </div>
         <div className="tally-row">
           <span className="tally-icon">{'\u{1F4B8}'}</span>

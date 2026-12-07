@@ -59,13 +59,6 @@ export default defineConfig({
             icons: [{ src: 'icons/shortcut-habits.svg', sizes: '192x192', type: 'image/svg+xml' }]
           },
           {
-            name: '\u{1F58B}️ Tasks',
-            short_name: 'Tasks',
-            url: './?tab=tasks',
-            description: 'Open tasks',
-            icons: [{ src: 'icons/shortcut-tasks.svg', sizes: '192x192', type: 'image/svg+xml' }]
-          },
-          {
             name: '\u{1F56F}️ Time',
             short_name: 'Time',
             url: './?tab=time',

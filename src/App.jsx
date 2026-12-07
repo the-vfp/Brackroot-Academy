@@ -68,7 +68,7 @@ function AppContent() {
     else if (tab === 'eat') { setActiveTab('ledger'); setLedgerInitial('eat'); }
     else if (tab === 'time') { setActiveTab('ledger'); setLedgerInitial('time'); }
     else if (tab === 'habits') { setActiveTab('tend'); setTendInitial('habits'); }
-    else if (tab === 'tasks') { setActiveTab('tend'); setTendInitial('tasks'); }
+    else if (tab === 'tasks') { setActiveTab('tend'); setTendInitial('habits'); }
     else if (tab === 'challenges') { setActiveTab('campus'); setCampusInitial('challenges'); }
     else if (VALID_TABS.includes(tab)) setActiveTab(tab);
 
@@ -122,7 +122,7 @@ function AppContent() {
               {activeTab === 'campus' && <Campus initialSubPage={campusInitial} />}
               {activeTab === 'journal' && <Journal />}
               {activeTab === 'ledger' && <LedgerView initialSubPage={ledgerInitial} />}
-              {activeTab === 'tend' && <TendView initialSubPage={tendInitial} highlight={highlight} />}
+              {activeTab === 'tend' && <TendView highlight={highlight} />}
             </>
           )}
         </div>

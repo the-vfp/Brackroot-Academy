@@ -19,7 +19,8 @@
 //
 // Win condition — "The Campaign": a two-front composite that mirrors running an
 // election together (Brendan's competence-as-care, the partnership arc) —
-// STRATEGY (journal on 8 days) + LEGWORK (finish 12 tasks). Both must be met.
+// STRATEGY (journal on 8 days) + LEGWORK (keep 40 habits). Both must be met.
+// (Legwork was "finish 12 tasks" until the Tasks page was removed, Dec 2026.)
 // Magnitudes are tunable. LIVE: `gatesLevel` now holds the level shut —
 // interactions cap RP at the L3→L4 wall until the challenge is claimed, and
 // claiming opens L4 + records its heart event (see store `purchaseInteraction`
@@ -29,14 +30,14 @@ export const CHALLENGES = [
   {
     id: 'sgc_elections',
     title: 'SGC Elections',
-    blurb: 'Journal on 8 days and finish 12 tasks.',
+    blurb: 'Journal on 8 days and keep 40 habits.',
     characterId: 'brendan',
     gatesLevel: 4,
     goal: {
       shape: 'composite',
       parts: [
         { shape: 'count', source: { type: 'habit', habitKey: 'journal' }, count: 8, unit: 'days journaled' },
-        { shape: 'count', source: { type: 'task' }, count: 12, unit: 'tasks done' },
+        { shape: 'count', source: { type: 'habit' }, count: 40, unit: 'habits kept' },
       ],
     },
     requires: [{ type: 'character_level', characterId: 'brendan', level: 3 }],

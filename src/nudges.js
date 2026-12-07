@@ -58,15 +58,7 @@ export function buildSchedule({ appState, tasks, habits }) {
       time: daily, days: [0, 1, 2, 3, 4, 5, 6], url: './?tab=hearth',
     });
   }
-  for (const t of tasks || []) {
-    if (t.completed || !t.remindAt) continue;
-    const base = { id: `task-${t.id}`, kind: 'task', label: t.text, time: t.remindAt, url: `./?tab=tasks&task=${t.id}` };
-    if (t.recurrence && t.recurrence.type === 'weekly' && t.recurrence.days && t.recurrence.days.length) {
-      items.push({ ...base, days: [...t.recurrence.days] });
-    } else if (t.dueDate) {
-      items.push({ ...base, date: t.dueDate });
-    }
-  }
+  // (Task reminders went away with the Tasks page; `tasks` is ignored.)
   for (const h of habits || []) {
     if (h.active === false || !h.remindAt) continue;
     items.push({

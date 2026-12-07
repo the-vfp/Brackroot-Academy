@@ -177,7 +177,7 @@ export default function Settings() {
               </button>
             )}
             <p style={{ fontSize: '11px', color: 'var(--ink-3)', margin: '6px 0 0', lineHeight: 1.5 }}>
-              Task and habit reminders are set on the task or habit itself
+              Habit reminders are set on the habit itself
               (long-press one to edit). Nudges can arrive a few minutes late.
             </p>
           </>
@@ -191,9 +191,6 @@ export default function Settings() {
         </button>
         <button className="btn-secondary" onClick={() => setShowTimeCategories(true)}>
           {'\u231B'} Manage Time Categories
-        </button>
-        <button className="btn-secondary" onClick={() => setShowTags(true)}>
-          {'\u{1F3F7}'}{'\uFE0F'} Manage Task Tags
         </button>
       </div>
 

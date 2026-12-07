@@ -158,8 +158,14 @@ export function StoreProvider({ children }) {
   const nudgeDataRef = useRef({ appState, tasks, habits });
   nudgeDataRef.current = { appState, tasks, habits };
 
-  // 'ok' unless the browser has notifications blocked, which the user needs to see.
-  const settledStatus = () => (nudgeApi.pushSupported && Notification.permission === 'denied') ? 'blocked' : 'ok';
+  // 'ok' unless the browser has notifications blocked, or the server has no
+  // live push subscription for this device (the push service said it was
+  // dead, or the browser revoked permission) — both the user needs to see.
+  const settledStatus = (s) => {
+    if (nudgeApi.pushSupported && Notification.permission === 'denied') return 'blocked';
+    if (s && s.subscribed === false) return 'disconnected';
+    return 'ok';
+  };
 
   const applyNudgeState = useCallback((s) => {
     const open = s?.open || [];
@@ -171,8 +177,9 @@ export function StoreProvider({ children }) {
   const refreshNudges = useCallback(async () => {
     if (!nudgesAvailable || !nudgesEnabled) return;
     try {
-      applyNudgeState(await nudgeApi.fetchState());
-      setNudgeStatus(settledStatus());
+      const s = await nudgeApi.fetchState();
+      applyNudgeState(s);
+      setNudgeStatus(settledStatus(s));
     } catch {
       setNudgeStatus('error');
     }
@@ -187,7 +194,7 @@ export function StoreProvider({ children }) {
       const res = await nudgeApi.syncToServer({ schedule, subscription });
       lastScheduleHash.current = nudgeApi.scheduleHash(schedule);
       applyNudgeState(res);
-      setNudgeStatus(settledStatus());
+      setNudgeStatus(settledStatus(res));
       return res;
     } catch (err) {
       setNudgeStatus('error');
@@ -209,7 +216,13 @@ export function StoreProvider({ children }) {
         }
       } catch { /* keep going with the schedule only */ }
       if (cancelled) return;
-      try { await syncNudges({ subscription }); } catch { /* status already set */ }
+      let res;
+      try { res = await syncNudges({ subscription }); } catch { /* status already set */ }
+      // The server still has no live subscription although we sent one: the
+      // browser is holding a dead endpoint. Swap it for a fresh one.
+      if (!cancelled && res && !res.subscribed && Notification.permission === 'granted') {
+        try { await syncNudges({ subscription: await nudgeApi.subscribePush({ fresh: true }) }); } catch { /* shown as disconnected */ }
+      }
     })();
     const onVisible = () => { if (!document.hidden) refreshNudges(); };
     document.addEventListener('visibilitychange', onVisible);
@@ -232,8 +245,10 @@ export function StoreProvider({ children }) {
     return () => clearTimeout(id);
   }, [loading, nudgesAvailable, nudgesEnabled, appState, tasks, habits, syncNudges]);
 
+  // Also used to reconnect: always takes a fresh subscription, since the old
+  // one may be the dead endpoint the server dropped.
   const enableNudges = useCallback(async () => {
-    const subscription = await nudgeApi.subscribePush(); // throws a readable reason
+    const subscription = await nudgeApi.subscribePush({ fresh: true }); // throws a readable reason
     // Reach the server first; only then record "on", so a failed switch-on
     // doesn't leave the setting stuck at On with nothing behind it.
     await syncNudges({ subscription });

@@ -43,11 +43,24 @@ export default function Settings() {
     setNudgeBusy(false);
   }
 
+  async function onReconnect() {
+    setNudgeBusy(true);
+    try {
+      await enableNudges();
+      showToast('\u{1F514} Reconnected');
+    } catch (err) {
+      showToast(err.message || 'Could not reconnect');
+    }
+    setNudgeBusy(false);
+  }
+
   async function onTestNudge() {
     setNudgeBusy(true);
     try {
       const res = await sendTestNudge();
-      showToast(res.ok ? 'Sent — check your notifications' : `Couldn’t send (${res.reason})`);
+      showToast(res.ok ? 'Sent — check your notifications'
+        : res.reason === 'not subscribed' ? 'This phone isn’t connected — tap Reconnect'
+        : `Couldn’t send (${res.reason})`);
     } catch (err) {
       showToast(err.message || 'Could not send a test');
     }
@@ -57,6 +70,7 @@ export default function Settings() {
   const nudgeStatusLabel = !nudgesEnabled ? 'Off'
     : nudgeStatus === 'blocked' ? 'Blocked by the browser'
     : nudgeStatus === 'error' ? 'Can’t reach the server'
+    : nudgeStatus === 'disconnected' ? 'On, but not reaching this phone'
     : nudgeStatus === 'syncing' ? 'Syncing…'
     : `On · ${openNudges.length} waiting`;
 
@@ -152,6 +166,11 @@ export default function Settings() {
                 onChange={(e) => setNudgeDailyTime(e.target.value)}
               />
             </label>
+            {nudgesEnabled && (nudgeStatus === 'disconnected' || nudgeStatus === 'blocked') && (
+              <button className="btn-secondary" onClick={onReconnect} disabled={nudgeBusy}>
+                {'\u{1F517}'} Reconnect nudges
+              </button>
+            )}
             {nudgesEnabled && (
               <button className="btn-secondary" onClick={onTestNudge} disabled={nudgeBusy}>
                 {'\u{1F4E8}'} Send a test nudge

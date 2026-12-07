@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     snoozeUntil: null, openedAt: null, laterCount: 0,
   };
   const r = await sendNudge(doc.subscription, nudge);
-  if (r === 'gone') doc.subscription = null;
+  if (r === 'gone') { doc.subscription = null; doc.subscriptionLostAt = now; }
   else if (r === 'ok') doc.open.push(nudge);
   await putDevice(doc);
   return json(res, 200, { ok: r === 'ok', reason: r, open: doc.open });

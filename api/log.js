@@ -15,6 +15,7 @@ export default async function handler(req, res) {
       device: doc.name || id.slice(0, 6),
       tz: doc.tz,
       subscribed: !!doc.subscription,
+      subscriptionLostAt: doc.subscriptionLostAt ? new Date(doc.subscriptionLostAt).toISOString() : null,
       lastTick: doc.lastTick ? new Date(doc.lastTick).toISOString() : null,
       schedule: doc.schedule,
       open: doc.open,

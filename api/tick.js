@@ -20,7 +20,7 @@ export default async function handler(req, res) {
       if (r === 'ok') sent++;
       if (r === 'gone') gone = true;
     }
-    if (gone) doc.subscription = null;
+    if (gone) { doc.subscription = null; doc.subscriptionLostAt = Date.now(); }
     await putDevice(doc);
     report.push({ device: doc.name || id.slice(0, 6), fired: toPush.length, sent, open: doc.open.length, subscribed: !!doc.subscription });
   }

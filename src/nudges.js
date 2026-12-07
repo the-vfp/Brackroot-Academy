@@ -97,7 +97,9 @@ export async function currentSubscription() {
 
 // Ask permission + subscribe. Returns the subscription or throws with a
 // human-readable reason.
-export async function subscribePush() {
+// fresh: drop any existing subscription first (it may be one the push
+// service has already declared dead).
+export async function subscribePush({ fresh = false } = {}) {
   if (!pushSupported) throw new Error("This browser can't do push notifications.");
   if (!nudgesConfigured) throw new Error("Nudges aren't configured for this build.");
   const perm = await Notification.requestPermission();
@@ -108,6 +110,7 @@ export async function subscribePush() {
   }
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
+  if (sub && fresh) { try { await sub.unsubscribe(); } catch { /* ignore */ } sub = null; }
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,

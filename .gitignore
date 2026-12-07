@@ -7,3 +7,5 @@ dist
 # Claude Code session metadata
 .claude/
 .env*
+
+dist-native

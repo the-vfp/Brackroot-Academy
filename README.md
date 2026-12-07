@@ -182,3 +182,27 @@ See [`CHANGELOG.md`](CHANGELOG.md) for the full history.
 ## Author
 
 Built by [Ellene](https://github.com/the-vfp) with [Claude Code](https://claude.com/claude-code) as a pair-programming collaborator. Personal project — no contribution process or license at this time; feel free to fork and adapt for your own tracker.
+
+## The Android app (branch `native-app`)
+
+Brackroot wrapped as a real Android app with Capacitor, so it can have a home-screen widget
+and fire its own reminders. The web version is unchanged by this: `npm run build` still makes it.
+
+```
+npm run build:native                       (vite build --mode native, then cap sync)
+cd android && gradlew assembleDebug        (JAVA_HOME = Android Studio's jbr)
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+- `src/native.js` is the only place the web code talks to the phone. In a browser it does nothing.
+- `android/app/src/main/java/com/thevfp/brackroot/`
+  - `HabitWidget` + `HabitStore`: today's habits on the home screen. A tap is marked at once and
+    queued; the app files the queue (logs the habit, pays the Stardust) the next time it opens.
+  - `Reminders`: nudges fired by the phone itself, with Did it / Later / Skip on the notification.
+    "Did it" on a habit nudge keeps the habit. Open nudges still wait on the Hearth.
+  - `HabitWidgetPlugin` (named "Brackroot" to the web side): the bridge.
+- The app has its own storage. To move in: Settings > Export JSON in the old web install,
+  then Settings > Import JSON in the app.
+- It is a debug build signed with this PC's debug key. `install -r` keeps the data; uninstalling
+  wipes it, so export first.
+- The nudge server (`api/`) is not used by the app. The record of answers lives on the phone.

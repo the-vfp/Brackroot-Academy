@@ -1,0 +1,9 @@
+{
+  "appId": "com.thevfp.brackroot",
+  "appName": "Brackroot",
+  "webDir": "dist-native",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FBF4E6"
+  }
+}

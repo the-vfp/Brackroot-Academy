@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Brackroot</string>
+    <string name="title_activity_main">Brackroot</string>
+    <string name="package_name">com.thevfp.brackroot</string>
+    <string name="custom_url_scheme">com.thevfp.brackroot</string>
+    <string name="widget_description">Today\'s habits. Tap one to keep it.</string>
+</resources>

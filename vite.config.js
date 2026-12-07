@@ -2,13 +2,18 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+// `vite build --mode native` makes the bundle the Android app wraps (Capacitor):
+// relative paths, no service worker, its own output folder.
+export default defineConfig(({ mode }) => {
+  const native = mode === 'native';
+  return {
   // GitHub Pages serves from /Brackroot-Academy/; Vercel serves from the root
   // domain. Vercel sets VERCEL=1 in its build env, so resolve the base per host.
-  base: process.env.VERCEL ? '/' : '/Brackroot-Academy/',
+  base: native ? './' : process.env.VERCEL ? '/' : '/Brackroot-Academy/',
+  build: native ? { outDir: 'dist-native' } : {},
   plugins: [
     react(),
-    VitePWA({
+    !native && VitePWA({
       registerType: 'autoUpdate',
       // Custom service worker (src/sw.js): same precaching as the generated one
       // used to do, plus push-notification handling for nudges.
@@ -77,5 +82,6 @@ export default defineConfig({
       // Fonts are self-hosted (woff2), so they're precached via the
       // injectManifest globPatterns above rather than runtime-cached.
     })
-  ]
+  ].filter(Boolean)
+  };
 });

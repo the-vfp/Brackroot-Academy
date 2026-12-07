@@ -10,6 +10,7 @@ import LedgerView from './components/LedgerView.jsx';
 import TendView from './components/TendView.jsx';
 import Settings from './components/Settings.jsx';
 import StardustStar from './components/StardustStar.jsx';
+import { isNative, takeRoute, setBars } from './native.js';
 import './App.css';
 
 const VALID_TABS = ['hearth', 'campus', 'journal', 'ledger', 'tend'];
@@ -53,6 +54,7 @@ function AppContent() {
       const c = clockState(new Date());
       setClock(c);
       document.documentElement.setAttribute('data-theme', c.theme);
+      setBars(c.theme);
     }
     tick();
     const id = setInterval(tick, 60 * 1000);
@@ -86,6 +88,26 @@ function AppContent() {
       clean.searchParams.delete('nudge');
       window.history.replaceState(null, '', clean.toString());
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // In the Android app a tapped notification (or the widget's heading) leaves a
+  // page to land on. Pick it up on open and each time the app comes forward.
+  useEffect(() => {
+    if (!isNative) return;
+    const land = async () => {
+      const route = await takeRoute();
+      if (!route) return;
+      const params = new URLSearchParams(route.split('?')[1] || '');
+      const tab = params.get('tab');
+      const habit = Number(params.get('habit')) || undefined;
+      if (tab === 'habits') navigate('tend', 'habits', habit ? { habit } : undefined);
+      else if (VALID_TABS.includes(tab)) navigate(tab);
+    };
+    land();
+    const onVisible = () => { if (!document.hidden) land(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

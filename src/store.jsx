@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import * as nudgeApi from './nudges.js';
+import * as nativeApi from './native.js';
 import { db, initializeState, initializeHabits, dedupeHabits, initializeCategories, initializeCharacters, initializeTimeCategories, reconcileCharactersFromEvents, resolveCompletedWeeks, migrateFromLocalStorage, getWeekStart, getMonthStart, getHabitDayFor, localDateString, addDaysToDate, exportAllData, importAllData, resetAllData } from './db.js';
 import { CHARACTER_DEFS, RP_THRESHOLDS, MAX_LEVEL, getTitle } from './data/characters.js';
 import { INTERACTION_TIERS, drawLine, isTierUnlocked } from './data/interactions.js';
@@ -152,9 +153,13 @@ export function StoreProvider({ children }) {
   // 'off' | 'syncing' | 'ok' | 'error' | 'blocked'
   const [nudgeStatus, setNudgeStatus] = useState('off');
   const nudgesEnabled = !!appState?.nudgesEnabled;
-  const nudgesAvailable = nudgeApi.nudgesConfigured && nudgeApi.pushSupported;
+  // In the Android app the phone fires the nudges itself (native.js); in a
+  // browser they come from the nudge server as web push.
+  const native = nativeApi.isNative;
+  const nudgesAvailable = native || (nudgeApi.nudgesConfigured && nudgeApi.pushSupported);
   const lastScheduleHash = useRef(null);
   // Latest data for effects that shouldn't re-run on every render.
+  const fileWidgetTapsRef = useRef(null);
   const nudgeDataRef = useRef({ appState, tasks, habits });
   nudgeDataRef.current = { appState, tasks, habits };
 
@@ -162,6 +167,7 @@ export function StoreProvider({ children }) {
   // live push subscription for this device (the push service said it was
   // dead, or the browser revoked permission) — both the user needs to see.
   const settledStatus = (s) => {
+    if (native) return s && s.permission === 'denied' ? 'blocked' : 'ok';
     if (nudgeApi.pushSupported && Notification.permission === 'denied') return 'blocked';
     if (s && s.subscribed === false) return 'disconnected';
     return 'ok';
@@ -177,7 +183,7 @@ export function StoreProvider({ children }) {
   const refreshNudges = useCallback(async () => {
     if (!nudgesAvailable || !nudgesEnabled) return;
     try {
-      const s = await nudgeApi.fetchState();
+      const s = native ? await nativeApi.reminderState() : await nudgeApi.fetchState();
       applyNudgeState(s);
       setNudgeStatus(settledStatus(s));
     } catch {
@@ -191,7 +197,9 @@ export function StoreProvider({ children }) {
     const schedule = nudgeApi.buildSchedule({ appState: st, tasks: ts, habits: hs });
     setNudgeStatus('syncing');
     try {
-      const res = await nudgeApi.syncToServer({ schedule, subscription });
+      const res = native
+        ? await nativeApi.setReminders(true, schedule)
+        : await nudgeApi.syncToServer({ schedule, subscription });
       lastScheduleHash.current = nudgeApi.scheduleHash(schedule);
       applyNudgeState(res);
       setNudgeStatus(settledStatus(res));
@@ -209,6 +217,7 @@ export function StoreProvider({ children }) {
     if (loading || !nudgesAvailable || !nudgesEnabled) return;
     let cancelled = false;
     (async () => {
+      if (native) { try { await syncNudges(); } catch { /* status already set */ } return; }
       let subscription;
       try {
         if (Notification.permission === 'granted') {
@@ -248,6 +257,20 @@ export function StoreProvider({ children }) {
   // Also used to reconnect: always takes a fresh subscription, since the old
   // one may be the dead endpoint the server dropped.
   const enableNudges = useCallback(async () => {
+    if (native) {
+      // The daily-log time shows 10:00 by default; make that real the first time.
+      const st0 = await db.state.get('app');
+      if (!st0?.nudgeDailyTime) await db.state.update('app', { nudgeDailyTime: '10:00' });
+      const st = { ...(nudgeDataRef.current.appState || {}), nudgeDailyTime: st0?.nudgeDailyTime || '10:00' };
+      const schedule = nudgeApi.buildSchedule({ appState: st, habits: nudgeDataRef.current.habits });
+      const res = await nativeApi.setReminders(true, schedule, true); // asks for permission; throws a readable reason
+      lastScheduleHash.current = nudgeApi.scheduleHash(schedule);
+      applyNudgeState(res);
+      setNudgeStatus(settledStatus(res));
+      await db.state.update('app', { nudgesEnabled: true });
+      await loadAll();
+      return;
+    }
     const subscription = await nudgeApi.subscribePush({ fresh: true }); // throws a readable reason
     // Reach the server first; only then record "on", so a failed switch-on
     // doesn't leave the setting stuck at On with nothing behind it.
@@ -257,6 +280,15 @@ export function StoreProvider({ children }) {
   }, [syncNudges, loadAll]);
 
   const disableNudges = useCallback(async () => {
+    if (native) {
+      try { await nativeApi.setReminders(false, []); } catch { /* best-effort */ }
+      await db.state.update('app', { nudgesEnabled: false });
+      lastScheduleHash.current = null;
+      setOpenNudges([]);
+      setNudgeStatus('off');
+      await loadAll();
+      return;
+    }
     try { await nudgeApi.syncToServer({ schedule: [], subscription: null }); } catch { /* best-effort */ }
     try { await nudgeApi.unsubscribePush(); } catch { /* best-effort */ }
     await db.state.update('app', { nudgesEnabled: false });
@@ -279,8 +311,10 @@ export function StoreProvider({ children }) {
       setOpenNudges(list => list.filter(n => n.nudgeId !== nudgeId));
     }
     try {
-      const res = await nudgeApi.answerNudge(nudgeId, answer);
+      const res = native ? await nativeApi.answerReminder(nudgeId, answer) : await nudgeApi.answerNudge(nudgeId, answer);
       applyNudgeState(res);
+      // "Did it" on a habit nudge keeps the habit on the phone's side; file it.
+      if (native && answer === 'did' && fileWidgetTapsRef.current) fileWidgetTapsRef.current();
     } catch {
       setNudgeStatus('error');
       refreshNudges();
@@ -288,7 +322,7 @@ export function StoreProvider({ children }) {
   }, [applyNudgeState, refreshNudges]);
 
   const sendTestNudge = useCallback(async () => {
-    const res = await nudgeApi.sendTestNudge();
+    const res = native ? await nativeApi.testReminder() : await nudgeApi.sendTestNudge();
     applyNudgeState(res);
     return res;
   }, [applyNudgeState]);
@@ -1311,9 +1345,79 @@ export function StoreProvider({ children }) {
     return { ok: true, challenge: def, opened };
   }, [activeChallengeRun, evaluateChallenge, loadAll]);
 
+  // ====== THE PHONE (habit widget) ======
+  // The widget keeps its own copy of today's habits and a queue of taps. On
+  // open, and each time the app comes back to the front: file the taps as real
+  // completions (Stardust and all), then the effect below sends the widget the
+  // fresh picture.
+  const toggleHabitRef = useRef(null);
+  toggleHabitRef.current = toggleHabit;
+  const fileWidgetTaps = useCallback(async () => {
+    if (!nativeApi.isNative) return;
+    const queue = await nativeApi.takeQueue();
+    if (!queue.length) return;
+    await rolloverIfNeeded();
+    const state = await db.state.get('app');
+    const today = state?.habitDay || getHabitDayFor(state?.dayRolloverHour ?? 0);
+    const boundary = state?.dayBoundary || 0;
+    for (const tap of queue) {
+      const habit = await db.habits.get(tap.habitId);
+      if (!habit) continue;
+      const repeatable = habit.type === 'repeatable';
+      const earn = stardustForDifficulty(habit.difficulty);
+      if (tap.day === today) {
+        if (!repeatable) {
+          const logs = await db.habitLogs.where({ date: today, habitId: tap.habitId }).toArray();
+          if (logs.some(l => l.timestamp >= boundary)) continue;       // already kept in the app
+          if (logs.length) {
+            // an older log sits on today's date (the day was restarted by hand):
+            // toggleHabit would read it as "untick", so log this one directly
+            await db.habitLogs.add({ habitId: tap.habitId, date: today, timestamp: Date.now() });
+            await awardStardust(earn);
+            continue;
+          }
+        }
+        await toggleHabitRef.current(tap.habitId);                       // full path: bonuses included
+      } else {
+        // tapped on a day that has since ended: log it on that day, plain Stardust
+        if (!repeatable && await db.habitLogs.where({ date: tap.day, habitId: tap.habitId }).first()) continue;
+        await db.habitLogs.add({ habitId: tap.habitId, date: tap.day, timestamp: tap.ts || Date.now() });
+        await awardStardust(earn);
+      }
+    }
+    await loadAll();
+  }, [awardStardust, loadAll]);
+  fileWidgetTapsRef.current = fileWidgetTaps;
+
+  useEffect(() => {
+    if (loading || !nativeApi.isNative) return;
+    fileWidgetTaps();
+    const onVisible = () => { if (!document.hidden) fileWidgetTaps(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [loading, fileWidgetTaps]);
+
+  useEffect(() => {
+    if (loading || !nativeApi.isNative) return;
+    const list = habits
+      .filter(h => h.active !== false)
+      .slice().sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map(h => ({ id: h.id, name: h.name, icon: h.icon || '', type: h.type || 'daily' }));
+    nativeApi.widgetSync({
+      habits: list,
+      rollover: appState?.dayRolloverHour ?? 0,
+      day: getHabitDay(),
+      done: getTodayHabitCounts(),
+    });
+  }, [loading, habits, habitLogs, appState, getHabitDay, getTodayHabitCounts]);
+
   // Export data
   const handleExport = useCallback(async () => {
     const data = await exportAllData();
+    if (nativeApi.isNative) {
+      await nativeApi.shareBackup(`brackroot-tracker-${localDateString()}.json`, JSON.stringify(data, null, 2));
+      return;
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

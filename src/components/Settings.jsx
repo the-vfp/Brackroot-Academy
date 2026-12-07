@@ -3,7 +3,6 @@ import { useStore } from '../store.jsx';
 import { useToast } from './Toast.jsx';
 import CategoryManager from './CategoryManager.jsx';
 import TimeCategoryManager from './TimeCategoryManager.jsx';
-import TagManager from './TagManager.jsx';
 
 function formatHour(h) {
   if (h === 0) return 'Midnight';
@@ -24,7 +23,6 @@ export default function Settings() {
   const fileInputRef = useRef(null);
   const [showCategories, setShowCategories] = useState(false);
   const [showTimeCategories, setShowTimeCategories] = useState(false);
-  const [showTags, setShowTags] = useState(false);
   const [nudgeBusy, setNudgeBusy] = useState(false);
 
   async function onToggleNudges() {
@@ -79,9 +77,6 @@ export default function Settings() {
   }
   if (showTimeCategories) {
     return <TimeCategoryManager onBack={() => setShowTimeCategories(false)} />;
-  }
-  if (showTags) {
-    return <TagManager onBack={() => setShowTags(false)} />;
   }
 
   async function onImport(e) {

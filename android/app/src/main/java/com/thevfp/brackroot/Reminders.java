@@ -23,7 +23,7 @@ import java.util.Calendar;
  * still open when its next turn comes round is written down as ignored.
  *
  * Alarms are exact where the phone allows it (USE_EXACT_ALARM, Android 13+). They are set again after a
- * restart of the phone.
+ * restart of the phone, an update of the app, and a change of clock or time zone.
  */
 public class Reminders extends BroadcastReceiver {
     private static final String PREFS = "brackroot.reminders", CHANNEL = "nudges";
@@ -125,7 +125,12 @@ public class Reminders extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
-        if (Intent.ACTION_BOOT_COMPLETED.equals(action)) { scheduleAll(c); return; }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+            || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            scheduleAll(c);
+            HabitWidget.refreshAll(c);
+            return;
+        }
         if (FIRE.equals(action)) {
             String itemId = intent.getStringExtra("itemId");
             JSONObject it = find(arr(c, "items"), itemId == null ? "" : itemId);

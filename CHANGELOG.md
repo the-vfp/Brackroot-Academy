@@ -2,6 +2,22 @@
 
 All notable changes to Brackroot Academy are documented here.
 
+## 2026-12-06 — An Android app, a habit widget, and no more Tasks
+
+### Added
+- **Brackroot is now an Android app** as well as a web app (Capacitor wrapper in `android/`, app id `com.thevfp.brackroot`). `npm run build:native` makes the bundle, `gradlew assembleDebug` makes the APK. The web build is unchanged: `src/native.js` is the only bridge and does nothing in a browser.
+- **Home-screen habit widget.** Today's habits, tap one to keep it. A tap is marked at once and queued on the phone; the app files the queue the next time it opens, through the same path as a tap inside the app, so Stardust and bonuses apply. Tapping a daily habit again unticks it while the tap is still queued. A tap made on a day that has since ended is logged on that day.
+- **Nudges fired by the phone.** In the app, reminders are alarms set on the phone, with *Did it* / *Later* / *Skip* on the notification itself. *Did it* on a habit nudge keeps the habit. Open nudges still wait on the Hearth. Alarms are set again after a restart, an app update, and a change of clock or time zone.
+- **Reconnect nudges** (web version): when the push service has dropped this device, Settings says so and offers a button that takes a fresh subscription.
+- Export in the app goes to the share sheet, since a WebView can't download a file.
+
+### Removed
+- **The Tasks page.** To-dos live in Brackroot Desk. Tend is habits only; the Hearth's "Tasks done" row, task reminders, task tags and the Tasks home-screen shortcut are gone. Task records stay in the database and still show in Insights history.
+
+### Changed
+- **SGC Elections** is now "journal on 8 days and keep 40 habits" (was "finish 12 tasks").
+- In the app the nudge server is not used. The record of answers lives on the phone (`brackroot.reminders` preferences) and `GET /api/log` only covers the web version.
+
 ## 2026-10-15 — Nudges: reminders that come to you (push notifications)
 
 ### Added

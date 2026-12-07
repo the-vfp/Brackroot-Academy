@@ -4,7 +4,7 @@ A cozy life tracker with a dark academia relationship layer.
 
 > 🏰 [**Live app**](https://the-vfp.github.io/Brackroot-Academy/) — installable as a PWA on mobile via "Add to Home Screen."
 
-Log your real life — expenses, meals, habits, tasks — and earn **Stardust ✨**. Spend it on conversations, hang-outs, and bonds with the characters at the fictional Brackroot Academy. The reward for paying attention to your life is getting to spend time with the people you love.
+Log your real life — expenses, meals, habits — and earn **Stardust ✨**. Spend it on conversations, hang-outs, and bonds with the characters at the fictional Brackroot Academy. The reward for paying attention to your life is getting to spend time with the people you love.
 
 ---
 
@@ -12,7 +12,7 @@ Log your real life — expenses, meals, habits, tasks — and earn **Stardust �
 
 **Log your life → earn Stardust → spend it on people → watch the relationship deepen.**
 
-1. Log expenses, meals, habits, and tasks across the day.
+1. Log expenses, meals, and habits across the day.
 2. Earn Stardust from each entry, plus bonuses for showing up consistently.
 3. Spend Stardust on character interactions or narrative events.
 4. Each interaction adds Relationship Points. Cross a threshold and the character levels up, firing a scripted visual-novel-style heart event.
@@ -23,7 +23,7 @@ Log your real life — expenses, meals, habits, tasks — and earn **Stardust �
 ## What's Inside
 
 - **Stardust economy**: one unified currency, no per-category accounting. Flat earning rates that don't punish big spends or reward tight budgets — the goal is noticing your life, not optimizing it.
-- **Five-tab navigation**: Campus (relationship hub), Journal (unlocked characters + progress + heart event replays), Spend (expenses + Ledger), Eat (meals + history), Tend (habits + one-time tasks).
+- **Five-tab navigation**: Campus (relationship hub), Journal (unlocked characters + progress + heart event replays), Spend (expenses + Ledger), Eat (meals + history), Tend (habits).
 - **Six playable characters** plus The Wind. Each unlocks through a narrative event with gated prerequisites. Each has 10 relationship levels, three interaction tiers (Chat / Hang Out / Bond), and a scripted heart event per level.
 - **Visual-novel heart events**: full-screen scenes with a background image, character portrait, and dialog box. Art drops into `public/art/` and scenes fill in incrementally; graceful fallbacks (gradient + emoji) mean the system works from day one.
 - **Offline-first PWA**: all data stored locally via IndexedDB (Dexie). Optional Firebase cloud sync for cross-device.
@@ -94,7 +94,7 @@ Output lands in `dist/`. The GitHub Actions workflow at `.github/workflows/deplo
 
 Reminders are optional and off until switched on in **Settings → Nudges**. The client needs two public build-time values — `VITE_NUDGE_API` (the server origin) and `VITE_VAPID_PUBLIC_KEY` — set as GitHub repository variables for the Pages build (and as Vercel env vars for the Vercel copy). Without them the Nudges section simply reports that it isn't configured and nothing else changes.
 
-The server side is the handful of functions in `api/`. Secrets (`VAPID_PRIVATE_KEY`, `NUDGE_ADMIN_KEY`, …) live in the gitignored `.env.local`; `scripts/nudges-setup.ps1` provisions Vercel from it after `npx vercel login`. The schedule itself is derived on-device from your tasks, habits and the daily-log time, and mirrored up whenever it changes; answers (*Did it* / *Later* / *Skip*, or *ignored* when a reminder lapses) are kept in the device's document and readable through `GET /api/log` with the admin key.
+The server side is the handful of functions in `api/`. Secrets (`VAPID_PRIVATE_KEY`, `NUDGE_ADMIN_KEY`, …) live in the gitignored `.env.local`; `scripts/nudges-setup.ps1` provisions Vercel from it after `npx vercel login`. The schedule itself is derived on-device from your habits and the daily-log time, and mirrored up whenever it changes; answers (*Did it* / *Later* / *Skip*, or *ignored* when a reminder lapses) are kept in the device's document and readable through `GET /api/log` with the admin key.
 
 ### Firebase (optional)
 
@@ -119,7 +119,7 @@ src/
     Campus/            # Map, Events, Challenges, InteractionModal, EventModal
     HeartEventOverlay.jsx  # visual-novel scene renderer
     Journal.jsx        # unlocked characters + progress + heart event replay
-    Tend...            # habit checklist + task list
+    Tend...            # habit checklist
     ...
 public/
   art/
@@ -157,7 +157,8 @@ Missing content degrades gracefully:
 **Shipped:**
 - Unified Stardust currency with all earning paths + bonuses
 - Five-tab navigation + Settings sheet
-- Full expense / meal / habit / task logging
+- Full expense / meal / habit logging
+- Android app with a home-screen habit widget and phone-fired nudges
 - Seven-character roster seeded into the local DB
 - Campus Map, Events, and (placeholder) Challenges sub-pages
 - Chat / Hang Out / Bond interactions with level gating, daily limit, RP accumulation
@@ -183,7 +184,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) for the full history.
 
 Built by [Ellene](https://github.com/the-vfp) with [Claude Code](https://claude.com/claude-code) as a pair-programming collaborator. Personal project — no contribution process or license at this time; feel free to fork and adapt for your own tracker.
 
-## The Android app (branch `native-app`)
+## The Android app
 
 Brackroot wrapped as a real Android app with Capacitor, so it can have a home-screen widget
 and fire its own reminders. The web version is unchanged by this: `npm run build` still makes it.
@@ -199,7 +200,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   - `HabitWidget` + `HabitStore`: today's habits on the home screen. A tap is marked at once and
     queued; the app files the queue (logs the habit, pays the Stardust) the next time it opens.
   - `Reminders`: nudges fired by the phone itself, with Did it / Later / Skip on the notification.
-    "Did it" on a habit nudge keeps the habit. Open nudges still wait on the Hearth.
+    "Did it" on a habit nudge keeps the habit. Open nudges still wait on the Hearth. The alarms
+    are set again after a restart, an app update, and a change of clock or time zone.
   - `HabitWidgetPlugin` (named "Brackroot" to the web side): the bridge.
 - The app has its own storage. To move in: Settings > Export JSON in the old web install,
   then Settings > Import JSON in the app.
